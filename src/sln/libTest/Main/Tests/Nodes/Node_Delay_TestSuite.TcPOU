@@ -6,7 +6,7 @@ VAR
 	// the multi-cycle tests keep their state here between cycles
 	waitDelay : TestNodeDelay;
 	waitStarted : BOOL;
-	waitStartedAt : ULINT;
+	waitClock : AsyncTimer; // wall time for the check, from the CPU counter like the node
 	waitCycles : UDINT;
 	waitDone : BOOL;
 	timeoutDelay : TestNodeDelay;
@@ -73,7 +73,7 @@ IF waitDone THEN
 END_IF
 IF NOT waitStarted THEN
 	waitDelay.SetDelayMs(DELAY_MS);
-	waitStartedAt := F_GetSystemTime();
+	waitClock.Start();
 	waitDelay.Execute();
 	waitStarted := TRUE;
 	RETURN;
@@ -84,7 +84,7 @@ IF waitDelay.IsWaiting AND waitCycles < MAX_CYCLES THEN
 	RETURN;
 END_IF
 AssertTrue(Condition := waitDelay.Outcome = E_NodeOutcome.RAN, Message := 'the delay should finish once the time has passed');
-AssertTrue(Condition := F_GetSystemTime() - waitStartedAt >= UDINT_TO_ULINT(DELAY_MS) * 10000, Message := 'the delay finished early');
+AssertTrue(Condition := waitClock.ElapsedMs() >= UDINT_TO_ULINT(DELAY_MS), Message := 'the delay finished early');
 AssertTrue(Condition := waitCycles > 1, Message := 'the delay should have taken more than one cycle');
 waitDone := TRUE;
 TEST_FINISHED();]]></ST>

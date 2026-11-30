@@ -8,11 +8,12 @@
 //
 // While it waits, the nodes which depend on it wait too, and the run ends only when it has finished.
 // Its timeoutMs defaults to 0 (no limit), so the delay alone decides when it ends; an ExecuteGraph
-// run is still bounded by its run timeout. Set timeoutMs to fire onTimeout before the delay ends.
+// run is still bounded by its run timeout. Set timeoutMs to end the wait early with
+// bTimedOut and bError set.
 FUNCTION_BLOCK Node_Delay EXTENDS AsyncNode
 VAR
 	delayMs : _UDINT(1000); // parameter: how long to wait, in milliseconds
-	startedAt : ULINT; // F_GetSystemTime when the wait began, in 100 ns
+	delayTimer : AsyncTimer; // CPU counter, not task time: task time falls behind when the task runs late
 END_VAR
 ]]></Declaration>
     <Implementation>
@@ -35,7 +36,7 @@ Clone := pNode^;]]></ST>
       <Declaration><![CDATA[METHOD PRIVATE Elapsed : BOOL
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[Elapsed := F_GetSystemTime() - startedAt >= UDINT_TO_ULINT(delayMs.Value) * 10000;]]></ST>
+        <ST><![CDATA[Elapsed := delayTimer.ElapsedMs() >= UDINT_TO_ULINT(delayMs.Value);]]></ST>
       </Implementation>
     </Method>
     <Method Name="FB_init" Id="{bc35a0ce-9c9f-4cbc-a352-f0df84733494}" FolderPath="Constructor\">
@@ -55,7 +56,7 @@ timeoutMs.Value := 0;]]></ST>
       <Declaration><![CDATA[METHOD PROTECTED OnCancel
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[startedAt := 0;]]></ST>
+        <ST><![CDATA[; // nothing to release: the timer is restarted by OnStart]]></ST>
       </Implementation>
     </Method>
     <Method Name="OnPoll" Id="{4edc5298-e96b-40fd-b161-eae76e23baeb}">
@@ -77,7 +78,7 @@ OnPoll := E_AsyncResult.BUSY;]]></ST>
 	OnStart := E_AsyncResult.DONE;
 	RETURN;
 END_IF
-startedAt := F_GetSystemTime();
+delayTimer.Start();
 OnStart := E_AsyncResult.BUSY;]]></ST>
       </Implementation>
     </Method>
