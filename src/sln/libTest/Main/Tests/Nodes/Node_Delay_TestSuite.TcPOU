@@ -8,12 +8,14 @@ VAR
 	waitStarted : BOOL;
 	waitStartedAt : ULINT;
 	waitCycles : UDINT;
+	waitDone : BOOL;
 	timeoutDelay : TestNodeDelay;
 	timeoutStarted : BOOL;
 	timeoutCycles : UDINT;
+	timeoutDone : BOOL;
 END_VAR
 VAR CONSTANT
-	MAX_CYCLES : UDINT := 10000; // stops a broken test hanging
+	MAX_CYCLES : UDINT := 1000; // stops a broken test hanging
 END_VAR
 ]]></Declaration>
     <Implementation>
@@ -64,7 +66,11 @@ END_VAR
 ]]></Declaration>
       <Implementation>
         <ST><![CDATA[TEST('TestDelayFinishesAfterTheDelay');
-// runs over several cycles: started once, then polled each cycle as the strategy would
+// runs over several PLC cycles, one poll per cycle as the strategy would: the PLC clock does not
+// move within a cycle, so the wait cannot be looped here
+IF waitDone THEN
+	RETURN;
+END_IF
 IF NOT waitStarted THEN
 	waitDelay.SetDelayMs(DELAY_MS);
 	waitStartedAt := F_GetSystemTime();
@@ -80,6 +86,7 @@ END_IF
 AssertTrue(Condition := waitDelay.Outcome = E_NodeOutcome.RAN, Message := 'the delay should finish once the time has passed');
 AssertTrue(Condition := F_GetSystemTime() - waitStartedAt >= UDINT_TO_ULINT(DELAY_MS) * 10000, Message := 'the delay finished early');
 AssertTrue(Condition := waitCycles > 1, Message := 'the delay should have taken more than one cycle');
+waitDone := TRUE;
 TEST_FINISHED();]]></ST>
       </Implementation>
     </Method>
@@ -104,6 +111,10 @@ TEST_FINISHED();]]></ST>
 ]]></Declaration>
       <Implementation>
         <ST><![CDATA[TEST('TestTimeoutBeforeTheDelayEnds');
+// runs over several PLC cycles, like TestDelayFinishesAfterTheDelay
+IF timeoutDone THEN
+	RETURN;
+END_IF
 IF NOT timeoutStarted THEN
 	timeoutDelay.SetDelayMs(60000);
 	timeoutDelay.SetTimeoutMs(1);
@@ -117,6 +128,7 @@ IF timeoutDelay.IsWaiting AND timeoutCycles < MAX_CYCLES THEN
 	RETURN;
 END_IF
 AssertTrue(Condition := timeoutDelay.Outcome = E_NodeOutcome.TIMED_OUT, Message := 'a delay longer than timeoutMs should time out');
+timeoutDone := TRUE;
 TEST_FINISHED();]]></ST>
       </Implementation>
     </Method>
