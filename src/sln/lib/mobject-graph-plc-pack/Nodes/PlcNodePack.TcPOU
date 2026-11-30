@@ -32,6 +32,7 @@ VAR
 	nodeIf : Node_If;
 	nodeIfMerge : Node_if_merge;
 	nodeForNext : Node_ForNext;
+	nodeDelay : Node_Delay;
 	
 	// TwinCAT
 	node_TwinCATStatus : Node_TwinCATStatus;
@@ -76,6 +77,7 @@ NodeFactory.AddNodeAsPrototype('PLC/Convert/UDINT/UDINT_TO_REAL', node_UDINT_TO_
 NodeFactory.AddNodeAsPrototype('PLC/Flow/IF',nodeIf);
 NodeFactory.AddNodeAsPrototype('PLC/Flow/IF_Merge', nodeIfMerge);
 NodeFactory.AddNodeAsPrototype('PLC/Flow/For', nodeForNext);
+NodeFactory.AddNodeAsPrototype('PLC/Flow/Delay', nodeDelay);
 
 // Logic
 NodeFactory.AddNodeAsPrototype('PLC/Logic/NOT', node_NOT);

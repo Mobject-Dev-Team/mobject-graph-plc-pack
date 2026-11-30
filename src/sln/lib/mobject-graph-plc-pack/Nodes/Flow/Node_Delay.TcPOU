@@ -1,0 +1,85 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="Node_Delay" Id="{280001ed-e963-45ee-80f0-b6a53587b68b}" SpecialFunc="None">
+    <Declaration><![CDATA[{attribute 'linkalways'}
+{attribute 'no_explicit_call' := 'This FB is a CLASS and must be accessed using methods or properties'}
+{attribute 'enable_dynamic_creation'}
+// Waits delayMs, then fires onExecuted. A delay of 0 finishes at once.
+//
+// While it waits, the nodes which depend on it wait too, and the run ends only when it has finished.
+// Its timeoutMs defaults to 0 (no limit), so the delay alone decides when it ends; an ExecuteGraph
+// run is still bounded by its run timeout. Set timeoutMs to fire onTimeout before the delay ends.
+FUNCTION_BLOCK Node_Delay EXTENDS AsyncNode
+VAR
+	delayMs : _UDINT(1000); // parameter: how long to wait, in milliseconds
+	startedAt : ULINT; // F_GetSystemTime when the wait began, in 100 ns
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Folder Name="Constructor" Id="{dc733924-85a7-40b1-a2dc-75f76384af0f}" />
+    <Method Name="Clone" Id="{5cf257a4-72d6-417f-9070-bc0f86b39fe2}">
+      <Declaration><![CDATA[METHOD PUBLIC Clone : I_Node
+VAR_INPUT
+END_VAR
+VAR
+	pNode : POINTER TO Node_Delay;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[pNode := __NEW(Node_Delay);
+Clone := pNode^;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="Elapsed" Id="{0c553a75-8c65-4b11-8fd2-8f6f4bf49aff}">
+      <Declaration><![CDATA[METHOD PRIVATE Elapsed : BOOL
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[Elapsed := F_GetSystemTime() - startedAt >= UDINT_TO_ULINT(delayMs.Value) * 10000;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="FB_init" Id="{bc35a0ce-9c9f-4cbc-a352-f0df84733494}" FolderPath="Constructor\">
+      <Declaration><![CDATA[METHOD FB_init : BOOL
+VAR_INPUT
+	bInitRetains : BOOL; // if TRUE, the retain variables are initialized (warm start / cold start)
+	bInCopyCode : BOOL;  // if TRUE, the instance afterwards gets moved into the copy code (online change)
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[AddParameter('delayMs', delayMs);
+// the base FB_init has run: a delay should not time out by default
+timeoutMs.Value := 0;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="OnCancel" Id="{bca1fd4c-218a-405e-8c28-af2310ee8905}">
+      <Declaration><![CDATA[METHOD PROTECTED OnCancel
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[startedAt := 0;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="OnPoll" Id="{4edc5298-e96b-40fd-b161-eae76e23baeb}">
+      <Declaration><![CDATA[METHOD PROTECTED OnPoll : E_AsyncResult
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF Elapsed() THEN
+	OnPoll := E_AsyncResult.DONE;
+	RETURN;
+END_IF
+OnPoll := E_AsyncResult.BUSY;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="OnStart" Id="{8da903b1-a250-40a9-96de-644f4d60a551}">
+      <Declaration><![CDATA[METHOD PROTECTED OnStart : E_AsyncResult
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF delayMs.Value = 0 THEN
+	OnStart := E_AsyncResult.DONE;
+	RETURN;
+END_IF
+startedAt := F_GetSystemTime();
+OnStart := E_AsyncResult.BUSY;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

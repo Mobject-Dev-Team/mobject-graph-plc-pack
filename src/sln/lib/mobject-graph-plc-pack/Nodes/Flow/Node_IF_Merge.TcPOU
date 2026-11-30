@@ -61,5 +61,17 @@ selectA.ResetWatch();
 selectB.ResetWatch();]]></ST>
       </Implementation>
     </Method>
+    <Property Name="RunsOnAnyInput" Id="{d9dc19d4-5ef5-4044-8400-c9f9dc8ecad1}">
+      <Declaration><![CDATA[PROPERTY PUBLIC RunsOnAnyInput : BOOL]]></Declaration>
+      <Get Name="Get" Id="{bf8c0b1a-6a7f-47d3-a150-2d9fd0650888}">
+        <Declaration><![CDATA[VAR
+END_VAR
+]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[// a and b come from different branches, and only one of them runs in a pass
+RunsOnAnyInput := TRUE;]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
   </POU>
 </TcPlcObject>

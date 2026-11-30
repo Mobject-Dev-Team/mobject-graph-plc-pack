@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.21.0-alpha
+
+- added support for mobject-graph v0.20.0 (async nodes and node outcomes)
+- added `PLC/Flow/Delay` (`Node_Delay`), the first async node: waits `delayMs`, then fires `onExecuted`; a delay of 0 finishes at once. Its `timeoutMs` defaults to 0 (no limit).
+- `Node_IF` is no longer a development node: the branch that isn't taken is skipped.
+- `Node_IF_Merge` runs when either branch ran (`RunsOnAnyInput`), so it merges again under the new skip rule. It stays a development node until checked on a PLC. `Node_ForNext` stays a development node: async nodes inside loops aren't supported yet.
+- libTest references the current library set (mobject-core 0.10.0, mobject-graph 0.20.0, plc-pack 0.21.0) and adds `Node_Delay_TestSuite`.
+
 ## v0.20.1-alpha
 
 - `_Array0To7OfByte`: `TryDeserializeArrayValues` never returned TRUE, so every array deserialization reported failure even though the elements were read (Literal values still arrived, verified on hardware). It now returns TRUE when every element was read and stops at the first element that fails.

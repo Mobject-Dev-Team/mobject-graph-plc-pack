@@ -1,0 +1,124 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="Node_Delay_TestSuite" Id="{000324cb-7b95-4455-9b78-17f56068dcda}" SpecialFunc="None">
+    <Declaration><![CDATA[FUNCTION_BLOCK Node_Delay_TestSuite EXTENDS TcUnit.FB_TestSuite
+VAR
+	// the multi-cycle tests keep their state here between cycles
+	waitDelay : TestNodeDelay;
+	waitStarted : BOOL;
+	waitStartedAt : ULINT;
+	waitCycles : UDINT;
+	timeoutDelay : TestNodeDelay;
+	timeoutStarted : BOOL;
+	timeoutCycles : UDINT;
+END_VAR
+VAR CONSTANT
+	MAX_CYCLES : UDINT := 10000; // stops a broken test hanging
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[TestZeroDelayFinishesAtOnce();
+TestDelayWaitsAtStart();
+TestDelayFinishesAfterTheDelay();
+TestCancelStopsTheWait();
+TestTimeoutBeforeTheDelayEnds();]]></ST>
+    </Implementation>
+    <Method Name="TestZeroDelayFinishesAtOnce" Id="{1e1fd56e-0a73-4cb5-af01-7470336a13f8}">
+      <Declaration><![CDATA[METHOD TestZeroDelayFinishesAtOnce
+VAR
+	delay : TestNodeDelay;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('TestZeroDelayFinishesAtOnce');
+delay.SetDelayMs(0);
+delay.Execute();
+AssertTrue(Condition := delay.Outcome = E_NodeOutcome.RAN, Message := 'a delay of 0 should finish when it is reached');
+AssertFalse(Condition := delay.IsWaiting, Message := 'a delay of 0 should not wait');
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="TestDelayWaitsAtStart" Id="{7ca75732-f663-4ee9-bd7e-f205eeff18c8}">
+      <Declaration><![CDATA[METHOD TestDelayWaitsAtStart
+VAR
+	delay : TestNodeDelay;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('TestDelayWaitsAtStart');
+delay.SetDelayMs(60000);
+delay.Execute();
+AssertTrue(Condition := delay.Outcome = E_NodeOutcome.BUSY, Message := 'a delay should be busy once started');
+AssertTrue(Condition := delay.IsWaiting, Message := 'a delay should wait once started');
+delay.Poll();
+AssertTrue(Condition := delay.Outcome = E_NodeOutcome.BUSY, Message := 'a delay should still be busy straight after starting');
+delay.Cancel();
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="TestDelayFinishesAfterTheDelay" Id="{5eceb3df-2231-4927-a733-5944e24e2272}">
+      <Declaration><![CDATA[METHOD TestDelayFinishesAfterTheDelay
+VAR CONSTANT
+	DELAY_MS : UDINT := 20;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('TestDelayFinishesAfterTheDelay');
+// runs over several cycles: started once, then polled each cycle as the strategy would
+IF NOT waitStarted THEN
+	waitDelay.SetDelayMs(DELAY_MS);
+	waitStartedAt := F_GetSystemTime();
+	waitDelay.Execute();
+	waitStarted := TRUE;
+	RETURN;
+END_IF
+waitDelay.Poll();
+waitCycles := waitCycles + 1;
+IF waitDelay.IsWaiting AND waitCycles < MAX_CYCLES THEN
+	RETURN;
+END_IF
+AssertTrue(Condition := waitDelay.Outcome = E_NodeOutcome.RAN, Message := 'the delay should finish once the time has passed');
+AssertTrue(Condition := F_GetSystemTime() - waitStartedAt >= UDINT_TO_ULINT(DELAY_MS) * 10000, Message := 'the delay finished early');
+AssertTrue(Condition := waitCycles > 1, Message := 'the delay should have taken more than one cycle');
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="TestCancelStopsTheWait" Id="{dfb42ee3-6a01-4c40-88e3-4be1505b2dc0}">
+      <Declaration><![CDATA[METHOD TestCancelStopsTheWait
+VAR
+	delay : TestNodeDelay;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('TestCancelStopsTheWait');
+delay.SetDelayMs(60000);
+delay.Execute();
+delay.Cancel();
+AssertFalse(Condition := delay.IsWaiting, Message := 'a cancelled delay should stop waiting');
+AssertTrue(Condition := delay.Outcome = E_NodeOutcome.NOT_RUN, Message := 'a cancelled delay should be not run');
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="TestTimeoutBeforeTheDelayEnds" Id="{126da979-5789-4b41-9ce1-01f0dc8a885c}">
+      <Declaration><![CDATA[METHOD TestTimeoutBeforeTheDelayEnds
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('TestTimeoutBeforeTheDelayEnds');
+IF NOT timeoutStarted THEN
+	timeoutDelay.SetDelayMs(60000);
+	timeoutDelay.SetTimeoutMs(1);
+	timeoutDelay.Execute();
+	timeoutStarted := TRUE;
+	RETURN;
+END_IF
+timeoutDelay.Poll();
+timeoutCycles := timeoutCycles + 1;
+IF timeoutDelay.IsWaiting AND timeoutCycles < MAX_CYCLES THEN
+	RETURN;
+END_IF
+AssertTrue(Condition := timeoutDelay.Outcome = E_NodeOutcome.TIMED_OUT, Message := 'a delay longer than timeoutMs should time out');
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

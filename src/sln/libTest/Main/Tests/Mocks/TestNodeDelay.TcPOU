@@ -1,0 +1,36 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="TestNodeDelay" Id="{5a8c54ea-6cf7-40fa-b18e-6b1fbd56fc86}" SpecialFunc="None">
+    <Declaration><![CDATA[{attribute 'linkalways'}
+{attribute 'no_explicit_call' := 'This FB is a CLASS and must be accessed using methods or properties'}
+{attribute 'enable_dynamic_creation'}
+// Node_Delay with setters for its parameters, so a test can drive it without a graph.
+FUNCTION_BLOCK TestNodeDelay EXTENDS Node_Delay
+VAR
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Method Name="SetDelayMs" Id="{0beb640e-78d5-4fd7-a7ef-cce607584e0e}">
+      <Declaration><![CDATA[METHOD PUBLIC SetDelayMs
+VAR_INPUT
+	Value : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[delayMs.Value := Value;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="SetTimeoutMs" Id="{b7c15c29-de41-482a-bc32-b8c577429a26}">
+      <Declaration><![CDATA[METHOD PUBLIC SetTimeoutMs
+VAR_INPUT
+	Value : UDINT;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[timeoutMs.Value := Value;]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>
