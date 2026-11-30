@@ -8,8 +8,8 @@
 //
 // While it waits, the nodes which depend on it wait too, and the run ends only when it has finished.
 // Its timeoutMs defaults to 0 (no limit), so the delay alone decides when it ends; an ExecuteGraph
-// run is still bounded by its run timeout. Set timeoutMs to end the wait early with
-// timedOut set.
+// run is still bounded by its run timeout. Set timeoutMs to end the wait early: a
+// timeout raises the Timed out alarm and sets error.
 FUNCTION_BLOCK Node_Delay EXTENDS AsyncNode
 VAR
 	delayMs : _UDINT(1000); // parameter: how long to wait, in milliseconds
