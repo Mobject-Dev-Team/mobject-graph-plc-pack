@@ -28,6 +28,9 @@
     <Compile Include="Tests\Mocks\TestNodeDelay.TcPOU">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="Tests\Mocks\TestDelayPack.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="Tests\Mocks\TestGraphFunctionBlock.TcPOU">
       <SubType>Code</SubType>
     </Compile>

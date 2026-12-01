@@ -32,7 +32,7 @@ VAR
 	nodeGate : Node_Gate;
 	nodeMerge : Node_Merge;
 	nodeSelect : Node_Select;
-	nodeDelay : Node_Delay;
+	// Node_Delay is in the library as a reference async node, deliberately not registered
 	
 	// TwinCAT
 	node_TwinCATStatus : Node_TwinCATStatus;
@@ -77,7 +77,6 @@ NodeFactory.AddNodeAsPrototype('PLC/Convert/UDINT/UDINT_TO_REAL', node_UDINT_TO_
 NodeFactory.AddNodeAsPrototype('PLC/Flow/Gate', nodeGate);
 NodeFactory.AddNodeAsPrototype('PLC/Flow/Merge', nodeMerge);
 NodeFactory.AddNodeAsPrototype('PLC/Flow/Select', nodeSelect);
-NodeFactory.AddNodeAsPrototype('PLC/Flow/Delay', nodeDelay);
 
 // Logic
 NodeFactory.AddNodeAsPrototype('PLC/Logic/NOT', node_NOT);

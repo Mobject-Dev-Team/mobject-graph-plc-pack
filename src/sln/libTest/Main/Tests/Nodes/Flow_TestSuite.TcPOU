@@ -9,6 +9,7 @@ VAR
 	framework : GraphFramework;
 	iecDatatypesPack : IecDatatypesPack;
 	plcPack : PlcPack;
+	delayPack : TestDelayPack; // Delay is not registered by PlcPack
 	ran : BOOL;
 	gatePasses : TestGraphFunctionBlock;
 	gateSkips : TestGraphFunctionBlock;
@@ -31,6 +32,7 @@ END_VAR
       <ST><![CDATA[IF NOT ran THEN
 	framework.Install(iecDatatypesPack);
 	framework.Install(plcPack);
+	framework.Install(delayPack);
 	TestGatePasses();
 	TestGateSkipsAndSoDoesWhatItFeeds();
 	TestGatePassWhenFalse();

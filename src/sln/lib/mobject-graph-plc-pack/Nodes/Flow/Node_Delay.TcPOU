@@ -4,6 +4,10 @@
     <Declaration><![CDATA[{attribute 'linkalways'}
 {attribute 'no_explicit_call' := 'This FB is a CLASS and must be accessed using methods or properties'}
 {attribute 'enable_dynamic_creation'}
+// Reference async node: a guide to writing an AsyncNode, deliberately NOT registered by PlcPack.
+// Vision Studio uses this pack and its users should not be able to add waits which hold a run open.
+// A project which wants it can register it itself: AddNodeAsPrototype('PLC/Flow/Delay', ...).
+//
 // Waits delayMs, then passes value through to its value output. A delay of 0 finishes at once.
 // Wire the output to what should happen after the delay: it waits on it through that data link.
 //
