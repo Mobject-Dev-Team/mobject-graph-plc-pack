@@ -4,7 +4,8 @@
     <Declaration><![CDATA[{attribute 'linkalways'}
 {attribute 'no_explicit_call' := 'This FB is a CLASS and must be accessed using methods or properties'}
 {attribute 'enable_dynamic_creation'}
-// Waits delayMs, then fires onExecuted. A delay of 0 finishes at once.
+// Waits delayMs, then passes value through to its value output. A delay of 0 finishes at once.
+// Wire the output to what should happen after the delay: it waits on it through that data link.
 //
 // While it waits, the nodes which depend on it wait too, and the run ends only when it has finished.
 // Its timeoutMs defaults to 0 (no limit), so the delay alone decides when it ends; an ExecuteGraph
@@ -12,6 +13,8 @@
 // timeout raises the Timed out alarm and sets error.
 FUNCTION_BLOCK Node_Delay EXTENDS AsyncNode
 VAR
+	inValue : _ANY(); // input 'value'
+	outValue : _ANY(); // output 'value', set when the delay ends
 	delayMs : _UDINT(1000); // parameter: how long to wait, in milliseconds
 	delayTimer : AsyncTimer; // CPU counter, not task time: task time falls behind when the task runs late
 END_VAR
@@ -47,7 +50,9 @@ VAR_INPUT
 END_VAR
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[AddParameter('delayMs', delayMs);
+        <ST><![CDATA[AddInputWithGroup('value', inValue, 'T');
+AddOutputWithGroup('value', outValue, 'T');
+AddParameter('delayMs', delayMs);
 // the base FB_init has run: a delay should not time out by default
 timeoutMs.Value := 0;]]></ST>
       </Implementation>
@@ -64,6 +69,7 @@ timeoutMs.Value := 0;]]></ST>
 ]]></Declaration>
       <Implementation>
         <ST><![CDATA[IF Elapsed() THEN
+	outValue.TryCopyFrom(inValue);
 	OnPoll := E_AsyncResult.DONE;
 	RETURN;
 END_IF
@@ -75,6 +81,7 @@ OnPoll := E_AsyncResult.BUSY;]]></ST>
 ]]></Declaration>
       <Implementation>
         <ST><![CDATA[IF delayMs.Value = 0 THEN
+	outValue.TryCopyFrom(inValue);
 	OnStart := E_AsyncResult.DONE;
 	RETURN;
 END_IF

@@ -1,0 +1,60 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="Node_Gate" Id="{af1c8c84-befa-4f9b-8952-ed1cf591a441}" SpecialFunc="None">
+    <Declaration><![CDATA[{attribute 'linkalways'}
+{attribute 'no_explicit_call' := 'This FB is a CLASS and must be accessed using methods or properties'}
+{attribute 'enable_dynamic_creation'}
+// Passes value through when condition equals passWhen. Otherwise the node ends the run skipped, so
+// every node it feeds is skipped too. An if/else is two gates on the same condition, one with
+// passWhen FALSE; a Merge joins the two paths again.
+FUNCTION_BLOCK Node_Gate EXTENDS Node
+VAR
+	inValue : _ANY(); // input 'value'
+	condition : _BOOL(FALSE);
+	passWhen : _BOOL(TRUE); // parameter: the condition which lets the value through
+	outValue : _ANY(); // output 'value'
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Folder Name="Constructor" Id="{c07cb73f-87c3-46a6-930d-ddd056112442}" />
+    <Method Name="Clone" Id="{536847cd-b283-4f09-919e-19917f00830a}">
+      <Declaration><![CDATA[METHOD PUBLIC Clone : I_Node
+VAR_INPUT
+END_VAR
+VAR
+	pNode : POINTER TO Node_Gate;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[pNode := __NEW(Node_Gate);
+Clone := pNode^;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="FB_init" Id="{ee64ad75-f104-4025-a459-5a100c1f9be2}" FolderPath="Constructor\">
+      <Declaration><![CDATA[METHOD FB_init : BOOL
+VAR_INPUT
+	bInitRetains : BOOL; // if TRUE, the retain variables are initialized (warm start / cold start)
+	bInCopyCode : BOOL;  // if TRUE, the instance afterwards gets moved into the copy code (online change)
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[AddInputWithGroup('value', inValue, 'T');
+AddInput('condition', condition);
+AddParameter('passWhen', passWhen);
+AddOutputWithGroup('value', outValue, 'T');]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="OnExecute" Id="{0eea0572-d675-41a1-801c-6780ca2a4ada}">
+      <Declaration><![CDATA[METHOD PROTECTED OnExecute
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF condition.Value = passWhen.Value THEN
+	outValue.TryCopyFrom(inValue);
+	RETURN;
+END_IF
+SkipThisRun();]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

@@ -20,6 +20,7 @@ VAR
 	
 	// nodes
 	Node_Delay_TestSuite : Node_Delay_TestSuite;
+	Flow_TestSuite : Flow_TestSuite;
 	
 END_VAR
 ]]></Declaration>

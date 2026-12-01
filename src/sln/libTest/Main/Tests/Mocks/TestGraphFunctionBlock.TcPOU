@@ -1,0 +1,69 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.28">
+  <POU Name="TestGraphFunctionBlock" Id="{e46d3ec9-da93-4722-92ff-31ee67d5be50}" SpecialFunc="None">
+    <Declaration><![CDATA[// A graph function block with one input and output of each kind, to run a small graph of nodes
+// through the real graph executor (copied from mobject-graph's libTest).
+FUNCTION_BLOCK TestGraphFunctionBlock EXTENDS GraphFunctionBlock
+VAR_INPUT
+	fIn : LREAL;
+	nIn : DINT;
+	bIn : BOOL;
+	sText : STRING(80);
+END_VAR
+VAR_OUTPUT
+	fOut : LREAL;
+	nOut : DINT;
+	bOut : BOOL;
+	sResult : STRING(80);
+END_VAR
+VAR
+	_fIn : _LREAL(0.0);
+	_nIn : _DINT(0);
+	_bIn : _BOOL(FALSE);
+	_sText : _STRING('');
+	_fOut : _LREAL(1.5);
+	_nOut : _DINT(42);
+	_bOut : _BOOL(FALSE);
+	_sResult : _STRING('default');
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[_fIn.Value := fIn;
+_nIn.Value := nIn;
+_bIn.Value := bIn;
+_sText.Value := sText;
+
+SUPER^();
+
+fOut := _fOut.Value;
+nOut := _nOut.Value;
+bOut := _bOut.Value;
+sResult := _sResult.Value;]]></ST>
+    </Implementation>
+    <Property Name="ClassName" Id="{23e4cfe6-9f6b-4e31-adc1-612add80bcd8}">
+      <Declaration><![CDATA[PROPERTY PUBLIC ClassName : T_MAXSTRING]]></Declaration>
+      <Get Name="Get" Id="{c39be8d8-3c68-4a09-aec8-bd92ae0255f6}">
+        <Declaration><![CDATA[VAR
+END_VAR
+]]></Declaration>
+        <Implementation>
+          <ST><![CDATA[ClassName := 'TestGraphFunctionBlock';]]></ST>
+        </Implementation>
+      </Get>
+    </Property>
+    <Method Name="DefinePorts" Id="{a7310989-bf3d-4032-bbff-6e7eb09384e9}">
+      <Declaration><![CDATA[METHOD PROTECTED DefinePorts
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[AddInput('fIn', _fIn);
+AddInput('nIn', _nIn);
+AddInput('bIn', _bIn);
+AddInput('sText', _sText);
+AddOutput('fOut', _fOut);
+AddOutput('nOut', _nOut);
+AddOutput('bOut', _bOut);
+AddOutput('sResult', _sResult);]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

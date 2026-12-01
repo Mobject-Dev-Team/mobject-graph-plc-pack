@@ -109,13 +109,13 @@
     <Compile Include="Nodes\Flow\Node_Delay.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="Nodes\Flow\Node_ForNext.TcPOU">
+    <Compile Include="Nodes\Flow\Node_Gate.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="Nodes\Flow\Node_IF.TcPOU">
+    <Compile Include="Nodes\Flow\Node_Merge.TcPOU">
       <SubType>Code</SubType>
     </Compile>
-    <Compile Include="Nodes\Flow\Node_IF_Merge.TcPOU">
+    <Compile Include="Nodes\Flow\Node_Select.TcPOU">
       <SubType>Code</SubType>
     </Compile>
     <Compile Include="Nodes\Hardware\Digital\Node_DigitalInput.TcPOU">
