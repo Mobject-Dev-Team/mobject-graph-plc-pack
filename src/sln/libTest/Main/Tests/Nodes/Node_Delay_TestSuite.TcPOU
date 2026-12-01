@@ -6,6 +6,7 @@ VAR
 	// the multi-cycle tests keep their state here between cycles
 	waitDelay : TestNodeDelay;
 	waitStarted : BOOL;
+	waitIdleCycles : UDINT; // cycles let pass before the delay starts
 	waitClock : AsyncTimer; // wall time for the check, from the CPU counter like the node
 	waitCycles : UDINT;
 	waitDone : BOOL;
@@ -61,7 +62,8 @@ TEST_FINISHED();]]></ST>
     <Method Name="TestDelayFinishesAfterTheDelay" Id="{5eceb3df-2231-4927-a733-5944e24e2272}">
       <Declaration><![CDATA[METHOD TestDelayFinishesAfterTheDelay
 VAR CONSTANT
-	DELAY_MS : UDINT := 20;
+	DELAY_MS : UDINT := 100; // ten 10 ms cycles: enough margin that one late cycle can't cover it
+	IDLE_CYCLES : UDINT := 10; // the first cycles after a start run long (a usermode runtime, graph deployments in other suites)
 END_VAR
 ]]></Declaration>
       <Implementation>
@@ -69,6 +71,10 @@ END_VAR
 // runs over several PLC cycles, one poll per cycle as the strategy would: the PLC clock does not
 // move within a cycle, so the wait cannot be looped here
 IF waitDone THEN
+	RETURN;
+END_IF
+IF waitIdleCycles < IDLE_CYCLES THEN
+	waitIdleCycles := waitIdleCycles + 1;
 	RETURN;
 END_IF
 IF NOT waitStarted THEN
