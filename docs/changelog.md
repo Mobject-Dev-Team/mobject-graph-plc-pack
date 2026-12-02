@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.21.1-alpha
+
+- references mobject-graph v0.20.1 (node and graph cycle times from the CPU counter instead of DC time, which stands still within a cycle on UmRT). No node changes. libTest moves with it.
+
 ## v0.21.0-alpha
 
 - added support for mobject-graph v0.20.0 (async nodes and node outcomes; event ports retired, so graphs are data only)
