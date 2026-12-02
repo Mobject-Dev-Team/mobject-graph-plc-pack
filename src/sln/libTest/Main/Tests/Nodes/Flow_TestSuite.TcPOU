@@ -1,0 +1,232 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="Flow_TestSuite" Id="{3feab42a-ce40-4eeb-b614-1320be577576}" SpecialFunc="None">
+    <Declaration><![CDATA[// Gate, Merge, Select and Delay's pass-through, each run in a small graph through the real graph
+// executor: a graph function block runs its graph once per call. Converter nodes from the IEC pack
+// feed the flow nodes (src from fIn, n from nIn) and take their result to fOut (dst).
+FUNCTION_BLOCK Flow_TestSuite EXTENDS TcUnit.FB_TestSuite
+VAR
+	framework : GraphFramework;
+	iecDatatypesPack : IecDatatypesPack;
+	plcPack : PlcPack;
+	delayPack : TestDelayPack; // Delay is not registered by PlcPack
+	ran : BOOL;
+	gatePasses : TestGraphFunctionBlock;
+	gateSkips : TestGraphFunctionBlock;
+	gateElse : TestGraphFunctionBlock;
+	merge : TestGraphFunctionBlock;
+	mergeNeither : TestGraphFunctionBlock;
+	select : TestGraphFunctionBlock;
+	delay : TestGraphFunctionBlock;
+	gateJson : STRING(2000) := '{"uuid":"g1","nodes":[{"type":"IEC Datatypes/Converters/TO_LREAL/LREAL_TO_LREAL","id":"src","order":0},{"type":"PLC/Flow/Gate","id":"g","order":1},{"type":"IEC Datatypes/Converters/TO_LREAL/LREAL_TO_LREAL","id":"dst","order":2}],"links":[["l1","src","out","g","value","LREAL"],["l2","g","value","dst","in","LREAL"]],"bindings":[{"port":"fIn","direction":"input","nodeId":"src","nodeInput":"in"},{"port":"bIn","direction":"input","nodeId":"g","nodeInput":"condition"},{"port":"fOut","direction":"output","nodeId":"dst","nodeOutput":"out"}]}';
+	gateElseJson : STRING(2000) := '{"uuid":"g2","nodes":[{"type":"IEC Datatypes/Converters/TO_LREAL/LREAL_TO_LREAL","id":"src","order":0},{"type":"PLC/Flow/Gate","id":"g","order":1,"properties":{"passWhen":false}},{"type":"IEC Datatypes/Converters/TO_LREAL/LREAL_TO_LREAL","id":"dst","order":2}],"links":[["l1","src","out","g","value","LREAL"],["l2","g","value","dst","in","LREAL"]],"bindings":[{"port":"fIn","direction":"input","nodeId":"src","nodeInput":"in"},{"port":"bIn","direction":"input","nodeId":"g","nodeInput":"condition"},{"port":"fOut","direction":"output","nodeId":"dst","nodeOutput":"out"}]}';
+	// if/else: gate ga passes src when bIn is TRUE, gate gb passes n when it is FALSE, the merge joins them
+	mergeJson : STRING(2000) := '{"uuid":"m1","nodes":[{"type":"IEC Datatypes/Converters/TO_LREAL/LREAL_TO_LREAL","id":"src","order":0},{"type":"IEC Datatypes/Converters/TO_LREAL/DINT_TO_LREAL","id":"n","order":1},{"type":"PLC/Flow/Gate","id":"ga","order":2},{"type":"PLC/Flow/Gate","id":"gb","order":3,"properties":{"passWhen":false}},{"type":"PLC/Flow/Merge","id":"m","order":4},{"type":"IEC Datatypes/Converters/TO_LREAL/LREAL_TO_LREAL","id":"dst","order":5}],"links":[["l1","src","out","ga","value","LREAL"],["l2","n","out","gb","value","LREAL"],["l3","ga","value","m","a","LREAL"],["l4","gb","value","m","b","LREAL"],["l5","m","out","dst","in","LREAL"]],"bindings":[{"port":"fIn","direction":"input","nodeId":"src","nodeInput":"in"},{"port":"nIn","direction":"input","nodeId":"n","nodeInput":"in"},{"port":"bIn","direction":"input","nodeId":"ga","nodeInput":"condition"},{"port":"bIn","direction":"input","nodeId":"gb","nodeInput":"condition"},{"port":"fOut","direction":"output","nodeId":"dst","nodeOutput":"out"}]}';
+	// as mergeJson, but both gates pass when bIn is TRUE, so with bIn FALSE neither does
+	mergeNeitherJson : STRING(2000) := '{"uuid":"m2","nodes":[{"type":"IEC Datatypes/Converters/TO_LREAL/LREAL_TO_LREAL","id":"src","order":0},{"type":"IEC Datatypes/Converters/TO_LREAL/DINT_TO_LREAL","id":"n","order":1},{"type":"PLC/Flow/Gate","id":"ga","order":2},{"type":"PLC/Flow/Gate","id":"gb","order":3},{"type":"PLC/Flow/Merge","id":"m","order":4},{"type":"IEC Datatypes/Converters/TO_LREAL/LREAL_TO_LREAL","id":"dst","order":5}],"links":[["l1","src","out","ga","value","LREAL"],["l2","n","out","gb","value","LREAL"],["l3","ga","value","m","a","LREAL"],["l4","gb","value","m","b","LREAL"],["l5","m","out","dst","in","LREAL"]],"bindings":[{"port":"fIn","direction":"input","nodeId":"src","nodeInput":"in"},{"port":"nIn","direction":"input","nodeId":"n","nodeInput":"in"},{"port":"bIn","direction":"input","nodeId":"ga","nodeInput":"condition"},{"port":"bIn","direction":"input","nodeId":"gb","nodeInput":"condition"},{"port":"fOut","direction":"output","nodeId":"dst","nodeOutput":"out"}]}';
+	selectJson : STRING(2000) := '{"uuid":"s1","nodes":[{"type":"IEC Datatypes/Converters/TO_LREAL/LREAL_TO_LREAL","id":"src","order":0},{"type":"IEC Datatypes/Converters/TO_LREAL/DINT_TO_LREAL","id":"n","order":1},{"type":"PLC/Flow/Select","id":"s","order":2},{"type":"IEC Datatypes/Converters/TO_LREAL/LREAL_TO_LREAL","id":"dst","order":3}],"links":[["l1","src","out","s","whenTrue","LREAL"],["l2","n","out","s","whenFalse","LREAL"],["l3","s","out","dst","in","LREAL"]],"bindings":[{"port":"fIn","direction":"input","nodeId":"src","nodeInput":"in"},{"port":"nIn","direction":"input","nodeId":"n","nodeInput":"in"},{"port":"bIn","direction":"input","nodeId":"s","nodeInput":"condition"},{"port":"fOut","direction":"output","nodeId":"dst","nodeOutput":"out"}]}';
+	delayJson : STRING(2000) := '{"uuid":"d1","nodes":[{"type":"IEC Datatypes/Converters/TO_LREAL/LREAL_TO_LREAL","id":"src","order":0},{"type":"PLC/Flow/Delay","id":"d","order":1,"properties":{"delayMs":0}},{"type":"IEC Datatypes/Converters/TO_LREAL/LREAL_TO_LREAL","id":"dst","order":2}],"links":[["l1","src","out","d","value","LREAL"],["l2","d","value","dst","in","LREAL"]],"bindings":[{"port":"fIn","direction":"input","nodeId":"src","nodeInput":"in"},{"port":"fOut","direction":"output","nodeId":"dst","nodeOutput":"out"}]}';
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[IF NOT ran THEN
+	framework.Install(iecDatatypesPack);
+	framework.Install(plcPack);
+	framework.Install(delayPack);
+	TestGatePasses();
+	TestGateSkipsAndSoDoesWhatItFeeds();
+	TestGatePassWhenFalse();
+	TestMergeTakesTheInputWhichArrived();
+	TestMergeWithNeitherInputIsSkipped();
+	TestSelectChoosesAValue();
+	TestDelayPassesTheValueThrough();
+	ran := TRUE;
+END_IF]]></ST>
+    </Implementation>
+    <Method Name="TryDeployJson" Id="{977ba87a-32eb-4ea3-a4f1-53027a015c5e}">
+      <Declaration><![CDATA[METHOD TryDeployJson : BOOL
+VAR_INPUT
+	GraphFunctionBlock : I_GraphFunctionBlock;
+	Json : REFERENCE TO STRING;
+	Hash : T_MAXSTRING;
+END_VAR
+VAR
+	deployment : I_GraphFunctionBlockDeployment;
+	deserializer : JsonDeserializer;
+	feedback : DeserializerFeedback;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[deployment := GraphFunctionBlock.CreateDeployment(Hash);
+IF deployment = 0 THEN
+	RETURN;
+END_IF
+IF NOT deserializer.TryLoad(Json) OR_ELSE NOT deployment.TryDeserializeFrom(deserializer, feedback) THEN
+	deployment.Dispose();
+	RETURN;
+END_IF
+IF NOT GraphFunctionBlock.TryDeploy(deployment) THEN
+	deployment.Dispose();
+	RETURN;
+END_IF
+TryDeployJson := TRUE;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="OutcomeOf" Id="{4c3a2cc9-80bf-4392-a887-3e43d95ba46c}">
+      <Declaration><![CDATA[// the outcome of a node in the graph's last run; NOT_RUN if there is no such node
+METHOD OutcomeOf : E_NodeOutcome
+VAR_INPUT
+	GraphFunctionBlock : I_GraphFunctionBlock;
+	NodeId : T_MAXSTRING;
+END_VAR
+VAR
+	deployment : I_GraphFunctionBlockDeployment;
+	node : I_Node;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[OutcomeOf := E_NodeOutcome.NOT_RUN;
+IF GraphFunctionBlock.TryGetDeployment(deployment)
+AND_THEN deployment.GraphInstance.Graph.Nodes.TryGetNodeById(NodeId, node) THEN
+	OutcomeOf := node.Outcome;
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="TestGatePasses" Id="{24c15e48-4fa1-4699-82f5-34acfacf3a6c}">
+      <Declaration><![CDATA[METHOD TestGatePasses
+VAR
+	deployed : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('TestGatePasses');
+framework.RegisterFunctionBlock(gatePasses);
+deployed := TryDeployJson(gatePasses, gateJson, 'hash-g1');
+gatePasses(fIn := 2.5, bIn := TRUE);
+AssertTrue(Condition := deployed, Message := 'the graph was not deployed');
+AssertTrue(Condition := OutcomeOf(gatePasses, 'g') = E_NodeOutcome.RAN, Message := 'the gate should run when condition equals passWhen');
+AssertTrue(Condition := OutcomeOf(gatePasses, 'dst') = E_NodeOutcome.RAN, Message := 'the node after an open gate should run');
+AssertEquals_LREAL(Expected := 2.5, Actual := gatePasses.fOut, Delta := 0.0, Message := 'the gate should pass its value through');
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="TestGateSkipsAndSoDoesWhatItFeeds" Id="{fb1e574c-587e-4e5b-b5db-df93fd279168}">
+      <Declaration><![CDATA[METHOD TestGateSkipsAndSoDoesWhatItFeeds
+VAR
+	deployed : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('TestGateSkipsAndSoDoesWhatItFeeds');
+framework.RegisterFunctionBlock(gateSkips);
+deployed := TryDeployJson(gateSkips, gateJson, 'hash-g1s');
+gateSkips(fIn := 2.5, bIn := FALSE);
+AssertTrue(Condition := deployed, Message := 'the graph was not deployed');
+AssertTrue(Condition := OutcomeOf(gateSkips, 'g') = E_NodeOutcome.SKIPPED, Message := 'the gate should end skipped when condition differs from passWhen');
+AssertTrue(Condition := OutcomeOf(gateSkips, 'dst') = E_NodeOutcome.SKIPPED, Message := 'the node after a closed gate should be skipped');
+AssertFalse(Condition := gateSkips.Busy, Message := 'a run with a closed gate should still end');
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="TestGatePassWhenFalse" Id="{4c30c28a-4d92-4c72-85db-490f3ab4ac8a}">
+      <Declaration><![CDATA[METHOD TestGatePassWhenFalse
+VAR
+	deployed : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('TestGatePassWhenFalse');
+framework.RegisterFunctionBlock(gateElse);
+deployed := TryDeployJson(gateElse, gateElseJson, 'hash-g2');
+gateElse(fIn := 3.5, bIn := FALSE);
+AssertTrue(Condition := deployed, Message := 'the graph was not deployed');
+AssertTrue(Condition := OutcomeOf(gateElse, 'g') = E_NodeOutcome.RAN, Message := 'a gate with passWhen FALSE should run when condition is FALSE');
+AssertEquals_LREAL(Expected := 3.5, Actual := gateElse.fOut, Delta := 0.0, Message := 'the else gate should pass its value through');
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="TestMergeTakesTheInputWhichArrived" Id="{96e12379-f649-4cc5-bd80-d3adc2524322}">
+      <Declaration><![CDATA[METHOD TestMergeTakesTheInputWhichArrived
+VAR
+	deployed : BOOL;
+	outWhenTrue : LREAL;
+	mergeRanWhenTrue : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('TestMergeTakesTheInputWhichArrived');
+framework.RegisterFunctionBlock(merge);
+deployed := TryDeployJson(merge, mergeJson, 'hash-m1');
+// run 1: only gate ga passes, so the merge takes a
+merge(fIn := 2.5, nIn := 7, bIn := TRUE);
+outWhenTrue := merge.fOut;
+mergeRanWhenTrue := OutcomeOf(merge, 'm') = E_NodeOutcome.RAN;
+// run 2: only gate gb passes, so it takes b (ga's output still holds 2.5 but did not arrive)
+merge(fIn := 2.5, nIn := 7, bIn := FALSE);
+AssertTrue(Condition := deployed, Message := 'the graph was not deployed');
+AssertTrue(Condition := mergeRanWhenTrue, Message := 'the merge should run when one of its inputs arrived');
+AssertEquals_LREAL(Expected := 2.5, Actual := outWhenTrue, Delta := 0.0, Message := 'the merge should take a when only a arrived');
+AssertTrue(Condition := OutcomeOf(merge, 'm') = E_NodeOutcome.RAN, Message := 'the merge should run when b arrived');
+AssertEquals_LREAL(Expected := 7.0, Actual := merge.fOut, Delta := 0.0, Message := 'the merge should take b when only b arrived');
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="TestMergeWithNeitherInputIsSkipped" Id="{a85d879a-fdc6-4965-a404-ea7886ba2dcc}">
+      <Declaration><![CDATA[METHOD TestMergeWithNeitherInputIsSkipped
+VAR
+	deployed : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('TestMergeWithNeitherInputIsSkipped');
+framework.RegisterFunctionBlock(mergeNeither);
+deployed := TryDeployJson(mergeNeither, mergeNeitherJson, 'hash-m2');
+mergeNeither(fIn := 2.5, nIn := 7, bIn := FALSE);
+AssertTrue(Condition := deployed, Message := 'the graph was not deployed');
+AssertTrue(Condition := OutcomeOf(mergeNeither, 'm') = E_NodeOutcome.SKIPPED, Message := 'a merge with neither input arrived should be skipped');
+AssertTrue(Condition := OutcomeOf(mergeNeither, 'dst') = E_NodeOutcome.SKIPPED, Message := 'the node after a skipped merge should be skipped');
+AssertFalse(Condition := mergeNeither.Busy, Message := 'the run should still end');
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="TestSelectChoosesAValue" Id="{9a90f88f-45a8-4109-9b39-a00c7755c913}">
+      <Declaration><![CDATA[METHOD TestSelectChoosesAValue
+VAR
+	deployed : BOOL;
+	outWhenTrue : LREAL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('TestSelectChoosesAValue');
+framework.RegisterFunctionBlock(select);
+deployed := TryDeployJson(select, selectJson, 'hash-s1');
+select(fIn := 2.5, nIn := 7, bIn := TRUE);
+outWhenTrue := select.fOut;
+select(fIn := 2.5, nIn := 7, bIn := FALSE);
+AssertTrue(Condition := deployed, Message := 'the graph was not deployed');
+AssertEquals_LREAL(Expected := 2.5, Actual := outWhenTrue, Delta := 0.0, Message := 'select should give whenTrue when condition is TRUE');
+AssertEquals_LREAL(Expected := 7.0, Actual := select.fOut, Delta := 0.0, Message := 'select should give whenFalse when condition is FALSE');
+AssertTrue(Condition := OutcomeOf(select, 's') = E_NodeOutcome.RAN, Message := 'select never skips');
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="TestDelayPassesTheValueThrough" Id="{2554027b-35bf-456e-b992-6c803b5d5045}">
+      <Declaration><![CDATA[METHOD TestDelayPassesTheValueThrough
+VAR
+	deployed : BOOL;
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[TEST('TestDelayPassesTheValueThrough');
+framework.RegisterFunctionBlock(delay);
+deployed := TryDeployJson(delay, delayJson, 'hash-d1');
+delay(fIn := 4.5);
+AssertTrue(Condition := deployed, Message := 'the graph was not deployed');
+AssertFalse(Condition := delay.Busy, Message := 'a delay of 0 should finish in the same call');
+AssertTrue(Condition := OutcomeOf(delay, 'dst') = E_NodeOutcome.RAN, Message := 'the node after the delay should run');
+AssertEquals_LREAL(Expected := 4.5, Actual := delay.fOut, Delta := 0.0, Message := 'the delay should pass its value through');
+TEST_FINISHED();]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

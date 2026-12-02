@@ -1,0 +1,59 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<TcPlcObject Version="1.1.0.1" ProductVersion="3.1.4026.18">
+  <POU Name="Node_Select" Id="{7657198a-ad9f-4de5-b3c5-b168c4fec544}" SpecialFunc="None">
+    <Declaration><![CDATA[{attribute 'linkalways'}
+{attribute 'no_explicit_call' := 'This FB is a CLASS and must be accessed using methods or properties'}
+{attribute 'enable_dynamic_creation'}
+// out is whenTrue if condition is TRUE, otherwise whenFalse. Both inputs are computed and nothing is
+// skipped: it chooses a value, not a path (for a path, use Gate).
+FUNCTION_BLOCK Node_Select EXTENDS Node
+VAR
+	condition : _BOOL(FALSE);
+	whenTrue : _ANY();
+	whenFalse : _ANY();
+	out : _ANY();
+END_VAR
+]]></Declaration>
+    <Implementation>
+      <ST><![CDATA[]]></ST>
+    </Implementation>
+    <Folder Name="Constructor" Id="{f58b8104-7ca4-454a-be72-17c4f06cc0a0}" />
+    <Method Name="Clone" Id="{ef3bbe79-1b05-4d19-9538-774657876c95}">
+      <Declaration><![CDATA[METHOD PUBLIC Clone : I_Node
+VAR_INPUT
+END_VAR
+VAR
+	pNode : POINTER TO Node_Select;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[pNode := __NEW(Node_Select);
+Clone := pNode^;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="FB_init" Id="{c3ec4797-2290-414e-a06e-995bac890f1c}" FolderPath="Constructor\">
+      <Declaration><![CDATA[METHOD FB_init : BOOL
+VAR_INPUT
+	bInitRetains : BOOL; // if TRUE, the retain variables are initialized (warm start / cold start)
+	bInCopyCode : BOOL;  // if TRUE, the instance afterwards gets moved into the copy code (online change)
+END_VAR
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[AddInput('condition', condition);
+AddInputWithGroup('whenTrue', whenTrue, 'T');
+AddInputWithGroup('whenFalse', whenFalse, 'T');
+AddOutputWithGroup('out', out, 'T');]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="OnExecute" Id="{81ccf143-dc54-47fa-90f9-bad04903f808}">
+      <Declaration><![CDATA[METHOD PROTECTED OnExecute
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF condition.Value THEN
+	out.TryCopyFrom(whenTrue);
+ELSE
+	out.TryCopyFrom(whenFalse);
+END_IF]]></ST>
+      </Implementation>
+    </Method>
+  </POU>
+</TcPlcObject>

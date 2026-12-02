@@ -18,6 +18,10 @@ VAR
 	// enums
 	_E_TcEventClass_TestSuite : _E_TcEventClass_TestSuite;
 	
+	// nodes
+	Node_Delay_TestSuite : Node_Delay_TestSuite;
+	Flow_TestSuite : Flow_TestSuite;
+	
 END_VAR
 ]]></Declaration>
     <Implementation>

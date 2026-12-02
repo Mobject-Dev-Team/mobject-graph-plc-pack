@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.21.0-alpha
+
+- added support for mobject-graph v0.20.0 (async nodes and node outcomes; event ports retired, so graphs are data only)
+- added `Node_Delay`, the first async node, as a reference for writing an `AsyncNode`. PlcPack deliberately does not register it (no `PLC/Flow/Delay` in Vision Studio, so users cannot add waits which hold a run open); a project can register it itself. It waits `delayMs`, then passes `value` through to its `value` output, so the nodes wired to it wait on it through that data link; a delay of 0 finishes at once. Its `timeoutMs` defaults to 0 (no limit). It times with mobject-graph's `AsyncTimer` (CPU counter), because task time falls behind wall time when the task runs late.
+- added `PLC/Flow/Gate` (`Node_Gate`): passes `value` through when `condition` equals the `passWhen` parameter (default TRUE); otherwise it ends the run skipped, and so does everything it feeds. An if/else is two gates on the same condition, one with `passWhen` FALSE.
+- added `PLC/Flow/Merge` (`Node_Merge`): joins two paths; `out` is whichever of `a` and `b` arrived in the run (`a` if both did). It runs when either arrived (`RunsOnAnyInput`) and is skipped when neither did.
+- added `PLC/Flow/Select` (`Node_Select`): `out` is `whenTrue` or `whenFalse` depending on `condition`; nothing is skipped.
+- removed `Node_IF`, `Node_IF_Merge` and `Node_ForNext` (`PLC/Flow/IF`, `IF_Merge`, `For`): they were built on event ports, which mobject-graph 0.20.0 removes. They were always development nodes and no released graph used them. Use Gate and Merge instead; loops come later as a loop node whose body is a graph function block.
+- libTest references the current library set (mobject-core 0.10.0, mobject-graph 0.20.0, plc-pack 0.21.0) and adds `Node_Delay_TestSuite` and `Flow_TestSuite`, which runs Gate, Merge, Select and Delay in small graphs through a graph function block (Delay through a test-only `TestDelayPack`).
+
 ## v0.20.1-alpha
 
 - `_Array0To7OfByte`: `TryDeserializeArrayValues` never returned TRUE, so every array deserialization reported failure even though the elements were read (Literal values still arrived, verified on hardware). It now returns TRUE when every element was read and stops at the first element that fails.

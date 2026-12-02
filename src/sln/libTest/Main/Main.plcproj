@@ -25,6 +25,21 @@
     <Compile Include="POUs\MAIN.TcPOU">
       <SubType>Code</SubType>
     </Compile>
+    <Compile Include="Tests\Mocks\TestNodeDelay.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="Tests\Mocks\TestDelayPack.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="Tests\Mocks\TestGraphFunctionBlock.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="Tests\Nodes\Node_Delay_TestSuite.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="Tests\Nodes\Flow_TestSuite.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="Tests\Alias\_FLOAT_TestSuite.TcPOU">
       <SubType>Code</SubType>
     </Compile>
@@ -47,6 +62,8 @@
   <ItemGroup>
     <Folder Include="POUs" />
     <Folder Include="Tests" />
+    <Folder Include="Tests\Mocks" />
+    <Folder Include="Tests\Nodes" />
     <Folder Include="Tests\Alias" />
     <Folder Include="Tests\Enums" />
     <Folder Include="Tests\Arrays" />
@@ -81,10 +98,13 @@
     </PlaceholderReference>
   </ItemGroup>
   <ItemGroup>
-    <LibraryReference Include="mobject-core,0.9.0,mobject">
+    <LibraryReference Include="mobject-core,0.10.0,mobject">
       <Namespace>mobject_core</Namespace>
     </LibraryReference>
-    <LibraryReference Include="mobject-graph-plc-pack,0.18.0,mobject">
+    <LibraryReference Include="mobject-graph,0.20.0,mobject">
+      <Namespace>mobject_graph</Namespace>
+    </LibraryReference>
+    <LibraryReference Include="mobject-graph-plc-pack,0.21.0,mobject">
       <Namespace>mobject_graph_plc_pack</Namespace>
     </LibraryReference>
   </ItemGroup>
