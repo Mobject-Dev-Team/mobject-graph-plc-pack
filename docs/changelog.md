@@ -2,11 +2,11 @@
 
 ## v0.21.2-alpha
 
-- `PLC/TwinCAT/TwinCAT Status` is now an async node, so a single-pass Run shows real figures. The editor's Run moves from 10 passes to 1 in the ml-nn release. Before this:
-  - the router memory figures (`usedMemory`, `avaliableMemory`, `maximumMemory`) were copied a pass after `FB_GetRouterStatusInfo` was started, so a 1-pass run showed 0.
-  - `averageCycleTime` divided a 10-slot ring by 10 however many samples it held, so a 1-pass run showed a tenth of the cycle time.
+- `Node_TwinCATStatus` is now an async node, so it gives real figures in a single-pass run. PlcPack doesn't register it (`PLC/TwinCAT/TwinCAT Status` is commented out), so users see no change. This makes it right if it's registered again after the editor's Run moves from 10 passes to 1. Before this:
+  - the router memory figures were copied a pass after `FB_GetRouterStatusInfo` was started, so 1 pass gave 0.
+  - `averageCycleTime` divided a 10-slot ring by 10, so 1 pass gave a tenth of the cycle time.
 
-  Now the node starts the read when it is reached, finishes when the answer arrives, and averages only the samples it has taken. A failed read fails the node with the ADS error. As an `AsyncNode` it gains the `timeoutMs` parameter and the `error` output.
+  Now it starts the read when reached, finishes when the answer arrives, and averages only the samples taken. A failed read fails the node. It gains `timeoutMs` and `error`.
 - libTest references 0.21.2.
 
 ## v0.21.1-alpha
