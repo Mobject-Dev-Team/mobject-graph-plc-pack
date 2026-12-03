@@ -1,5 +1,14 @@
 # Changelog
 
+## v0.21.2-alpha
+
+- `PLC/TwinCAT/TwinCAT Status` is now an async node, so a single-pass Run shows real figures. The editor's Run moves from 10 passes to 1 in the ml-nn release. Before this:
+  - the router memory figures (`usedMemory`, `avaliableMemory`, `maximumMemory`) were copied a pass after `FB_GetRouterStatusInfo` was started, so a 1-pass run showed 0.
+  - `averageCycleTime` divided a 10-slot ring by 10 however many samples it held, so a 1-pass run showed a tenth of the cycle time.
+
+  Now the node starts the read when it is reached, finishes when the answer arrives, and averages only the samples it has taken. A failed read fails the node with the ADS error. As an `AsyncNode` it gains the `timeoutMs` parameter and the `error` output.
+- libTest references 0.21.2.
+
 ## v0.21.1-alpha
 
 - references mobject-graph v0.20.1 (node and graph cycle times from the CPU counter instead of DC time, which stands still within a cycle on UmRT). No node changes. libTest moves with it.
