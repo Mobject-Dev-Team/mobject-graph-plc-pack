@@ -4,7 +4,15 @@
     <Declaration><![CDATA[{attribute 'linkalways'} 
 {attribute 'no_explicit_call' := 'This FB is a CLASS and must be accessed using methods or properties'}
 {attribute 'enable_dynamic_creation'}
-FUNCTION_BLOCK FINAL Node_TwinCATStatus EXTENDS Node
+// Shows the PLC's task cycle time and router memory.
+//
+// An async node: the router figures come from FB_GetRouterStatusInfo, an ADS read that takes a few
+// cycles. The node starts the read when it is reached and finishes when it has the answer, so a
+// single run (one pass, as the editor's Run does) shows real figures. It used to copy the answer
+// on a later pass, and read 0 until then.
+// averageCycleTime averages the samples taken so far (up to the last 10), so one pass gives the
+// current cycle time rather than a tenth of it.
+FUNCTION_BLOCK FINAL Node_TwinCATStatus EXTENDS AsyncNode
 VAR
 	lastPlcCycleTime : _ULINT(0);
 	averagePlcCycleTime : _ULINT(0);
@@ -14,9 +22,9 @@ VAR
 	
 	// node variables
 	getRouterStatusInfo : FB_GetRouterStatusInfo;
-	tcRouterStatusInfo : ST_TcRouterStatusInfo;
 	cycleTimes : ARRAY [0..9] OF ULINT := [0,0,0,0,0,0,0,0,0,0];
-    cycleTimeIndex : INT := 0;
+	cycleTimeIndex : INT := 0;
+	cycleTimeSamples : INT := 0; // how many of cycleTimes hold a sample
 END_VAR]]></Declaration>
     <Implementation>
       <ST><![CDATA[]]></ST>
@@ -46,45 +54,69 @@ AddContent('avaliableMemory', avaliableMemory);
 AddContent('maximumMemory', maximumMemory);]]></ST>
       </Implementation>
     </Method>
-    <Method Name="OnExecute" Id="{31197f36-d800-0c24-0503-77d4391bbbb3}">
-      <Declaration><![CDATA[METHOD PROTECTED OnExecute
-VAR
-	i : INT;
-    sum : ULINT := 0;
-END_VAR
+    <Method Name="OnStart" Id="{582ad80b-b06e-4108-af4c-cecc248ae755}">
+      <Declaration><![CDATA[METHOD PROTECTED OnStart : E_AsyncResult
 ]]></Declaration>
       <Implementation>
-        <ST><![CDATA[// memory 
-
-IF NOT getRouterStatusInfo.bBusy THEN
-	tcRouterStatusInfo := getRouterStatusInfo.info;
+        <ST><![CDATA[SampleCycleTime();
+// a rising edge on bExecute starts a new read, also when the node runs again in a running graph
+getRouterStatusInfo(sNetId := '', bExecute := FALSE);
+getRouterStatusInfo(sNetId := '', bExecute := TRUE, tTimeout := T#5S);
+OnStart := FinishRouterRead();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="OnPoll" Id="{5317bef9-112f-49b4-832b-71185471e504}">
+      <Declaration><![CDATA[METHOD PROTECTED OnPoll : E_AsyncResult
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[getRouterStatusInfo(sNetId := '', bExecute := TRUE, tTimeout := T#5S);
+OnPoll := FinishRouterRead();]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="OnCancel" Id="{2d7bf829-ad35-4ae3-8114-17f4b00822ad}">
+      <Declaration><![CDATA[METHOD PROTECTED OnCancel
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[// the read is dropped; the next start begins a new one
+getRouterStatusInfo(sNetId := '', bExecute := FALSE);]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="FinishRouterRead" Id="{57672128-18a1-43d3-b9d3-85f4c7c55470}">
+      <Declaration><![CDATA[METHOD PRIVATE FinishRouterRead : E_AsyncResult
+]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[IF getRouterStatusInfo.bBusy THEN
+	FinishRouterRead := E_AsyncResult.BUSY;
+	RETURN;
 END_IF
-
-getRouterStatusInfo(
-	sNetId:= '' ,
-	bExecute:= NOT getRouterStatusInfo.bBusy, 
-	tTimeout:= T#5S, 
-	bBusy=> , 
-	bError=> , 
-	nErrID=> , 
-	info=> 
-);
-
-usedMemory.Value := tcRouterStatusInfo.maxMem - tcRouterStatusInfo.maxMemAvail;
-avaliableMemory.Value := tcRouterStatusInfo.maxMemAvail;
-maximumMemory.Value := tcRouterStatusInfo.maxMem;
-
-// cycle time
-
-cycleTimes[cycleTimeIndex] := F_GetTaskTotalTime(0);
+getRouterStatusInfo(sNetId := '', bExecute := FALSE);
+IF getRouterStatusInfo.bError THEN
+	FinishRouterRead := Fail(CONCAT('Could not read the router memory, ADS error ', UDINT_TO_STRING(getRouterStatusInfo.nErrId)));
+	RETURN;
+END_IF
+usedMemory.Value := getRouterStatusInfo.info.maxMem - getRouterStatusInfo.info.maxMemAvail;
+avaliableMemory.Value := getRouterStatusInfo.info.maxMemAvail;
+maximumMemory.Value := getRouterStatusInfo.info.maxMem;
+FinishRouterRead := E_AsyncResult.DONE;]]></ST>
+      </Implementation>
+    </Method>
+    <Method Name="SampleCycleTime" Id="{a0dad7ed-b605-4203-86dc-a23b894b4ff1}">
+      <Declaration><![CDATA[METHOD PRIVATE SampleCycleTime
+VAR
+	i : INT;
+	sum : ULINT;
+END_VAR]]></Declaration>
+      <Implementation>
+        <ST><![CDATA[cycleTimes[cycleTimeIndex] := F_GetTaskTotalTime(0);
 cycleTimeIndex := (cycleTimeIndex + 1) MOD 10;
-
+IF cycleTimeSamples < 10 THEN
+	cycleTimeSamples := cycleTimeSamples + 1;
+END_IF
 FOR i := 0 TO 9 DO
-    sum := sum + cycleTimes[i];
+	sum := sum + cycleTimes[i]; // slots not yet sampled are 0
 END_FOR
-
 lastPlcCycleTime.Value := F_GetTaskTotalTime(0);
-averagePlcCycleTime.Value := sum / 10;]]></ST>
+averagePlcCycleTime.Value := sum / INT_TO_ULINT(cycleTimeSamples);]]></ST>
       </Implementation>
     </Method>
   </POU>
