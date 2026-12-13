@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.21.3-alpha
+
+- references mobject-graph v0.20.2 (alarm severity: a warning alarm is reported but doesn't fault a graph function block). No node changes. libTest moves with it.
+
 ## v0.21.2-alpha
 
 - `Node_TwinCATStatus` is now an async node, so it gives real figures in a single-pass run. PlcPack doesn't register it (`PLC/TwinCAT/TwinCAT Status` is commented out), so users see no change. This makes it right if it's registered again after the editor's Run moves from 10 passes to 1. Before this:
