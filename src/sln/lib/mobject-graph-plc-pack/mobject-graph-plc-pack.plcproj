@@ -29,7 +29,7 @@
     <Released>false</Released>
     <Company>mobject</Company>
     <Title>mobject-graph-plc-pack</Title>
-    <ProjectVersion>0.21.3</ProjectVersion>
+    <ProjectVersion>0.21.4</ProjectVersion>
     <DefaultNamespace>mobject-graph-plc-pack</DefaultNamespace>
     <Placeholder>mobject-graph-plc-pack</Placeholder>
     <Author>mobject dev team</Author>
@@ -200,10 +200,10 @@
     </Compile>
   </ItemGroup>
   <ItemGroup>
-    <LibraryReference Include="mobject-core,0.10.0,mobject">
+    <LibraryReference Include="mobject-core,0.10.1,mobject">
       <Namespace>mobject_core</Namespace>
     </LibraryReference>
-    <LibraryReference Include="mobject-graph,0.20.2,mobject">
+    <LibraryReference Include="mobject-graph,0.20.3,mobject">
       <Namespace>mobject_graph</Namespace>
     </LibraryReference>
   </ItemGroup>
