@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.21.5-alpha
+
+- references mobject-core v0.10.2 (expired sessions are checked once a second, and collections no longer allocate change events no one listens to) and mobject-graph v0.20.4 (alarm, extension and node checks no longer allocate, so a status poll is much cheaper; GetStatus lists nodes in execution order). No node changes. libTest moves with it.
+
 ## v0.21.4-alpha
 
 - references mobject-core v0.10.1 (chunked requests are stored under 'req:' + Request-Id, so a large request's follow-up no longer fails with RESPONSE_NOT_FOUND when its Request-Id equals a Response-Id) and mobject-graph v0.20.3. No node changes. libTest moves with it.
