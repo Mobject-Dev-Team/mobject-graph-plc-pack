@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.21.6-alpha
+
+- references mobject-core v0.10.3 (small collection values no longer need their own allocation, enum types share one name list) and mobject-graph v0.20.5 (links are read in place and dependencies built once, so building a graph from a request is about three times faster). No node changes. libTest moves with it.
+
 ## v0.21.5-alpha
 
 - references mobject-core v0.10.2 (expired sessions are checked once a second, and collections no longer allocate change events no one listens to) and mobject-graph v0.20.4 (alarm, extension and node checks no longer allocate, so a status poll is much cheaper; GetStatus lists nodes in execution order). No node changes. libTest moves with it.
