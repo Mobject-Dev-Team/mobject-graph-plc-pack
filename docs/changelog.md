@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.21.4-alpha
+
+- references mobject-core v0.10.1 (chunked requests are stored under 'req:' + Request-Id, so a large request's follow-up no longer fails with RESPONSE_NOT_FOUND when its Request-Id equals a Response-Id) and mobject-graph v0.20.3. No node changes. libTest moves with it.
+
 ## v0.21.3-alpha
 
 - references mobject-graph v0.20.2 (alarm severity: a warning alarm is reported but doesn't fault a graph function block). No node changes. libTest moves with it.
