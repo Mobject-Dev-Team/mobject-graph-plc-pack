@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.21.7-alpha
+
+- mobject-core and mobject-graph are placeholders now, not fixed references. A project gets core v0.10.4 and graph v0.20.6 unless it chooses other versions. Core below v0.11.0 and graph below v0.21.0 work without rebuilding this library. `TcLibRequires` stops the build with C0032 when a project picks a version outside those ranges. No node changes
+- available as a TcPkg package (`Mobject.TwinCAT.Lib.Graph.PlcPack`)
+- new constants `TcLibVersion` (MAJOR, MINOR, PATCH, NUMBER, TEXT) holding the library version
+- libTest uses the newest installed mobject libraries, through placeholders
+
 ## v0.21.6-alpha
 
 - references mobject-core v0.10.3 (small collection values no longer need their own allocation, enum types share one name list) and mobject-graph v0.20.5 (links are read in place and dependencies built once, so building a graph from a request is about three times faster). No node changes. libTest moves with it.
