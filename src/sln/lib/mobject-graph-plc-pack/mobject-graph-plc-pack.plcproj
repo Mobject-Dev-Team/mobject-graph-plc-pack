@@ -29,7 +29,7 @@
     <Released>false</Released>
     <Company>mobject</Company>
     <Title>mobject-graph-plc-pack</Title>
-    <ProjectVersion>0.21.6</ProjectVersion>
+    <ProjectVersion>0.21.7</ProjectVersion>
     <DefaultNamespace>mobject-graph-plc-pack</DefaultNamespace>
     <Placeholder>mobject-graph-plc-pack</Placeholder>
     <Author>mobject dev team</Author>
@@ -37,6 +37,7 @@
     <VirtualLibrary>true</VirtualLibrary>
   </PropertyGroup>
   <ItemGroup>
+    <Folder Include="TcLib" />
     <Folder Include="Datatypes" />
     <Folder Include="Datatypes\Alias" />
     <Folder Include="Datatypes\Enums" />
@@ -73,6 +74,12 @@
     <Folder Include="Nodes\TwinCAT" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="TcLib\TcLibRequires.TcPOU">
+      <SubType>Code</SubType>
+    </Compile>
+    <Compile Include="TcLib\TcLibVersion.TcGVL">
+      <SubType>Code</SubType>
+    </Compile>
     <Compile Include="Datatypes\Arrays\_Array0To7OfByte.TcPOU">
       <SubType>Code</SubType>
     </Compile>
@@ -200,12 +207,14 @@
     </Compile>
   </ItemGroup>
   <ItemGroup>
-    <LibraryReference Include="mobject-core,0.10.3,mobject">
+    <PlaceholderReference Include="mobject-core">
+      <DefaultResolution>mobject-core, 0.10.4 (mobject)</DefaultResolution>
       <Namespace>mobject_core</Namespace>
-    </LibraryReference>
-    <LibraryReference Include="mobject-graph,0.20.5,mobject">
+    </PlaceholderReference>
+    <PlaceholderReference Include="mobject-graph">
+      <DefaultResolution>mobject-graph, 0.20.6 (mobject)</DefaultResolution>
       <Namespace>mobject_graph</Namespace>
-    </LibraryReference>
+    </PlaceholderReference>
   </ItemGroup>
   <ItemGroup>
     <PlaceholderReference Include="Tc2_Standard">

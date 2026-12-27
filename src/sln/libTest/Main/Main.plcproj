@@ -98,15 +98,18 @@
     </PlaceholderReference>
   </ItemGroup>
   <ItemGroup>
-    <LibraryReference Include="mobject-core,0.10.3,mobject">
+    <PlaceholderReference Include="mobject-core">
+      <DefaultResolution>mobject-core, * (mobject)</DefaultResolution>
       <Namespace>mobject_core</Namespace>
-    </LibraryReference>
-    <LibraryReference Include="mobject-graph,0.20.5,mobject">
+    </PlaceholderReference>
+    <PlaceholderReference Include="mobject-graph">
+      <DefaultResolution>mobject-graph, * (mobject)</DefaultResolution>
       <Namespace>mobject_graph</Namespace>
-    </LibraryReference>
-    <LibraryReference Include="mobject-graph-plc-pack,0.21.6,mobject">
+    </PlaceholderReference>
+    <PlaceholderReference Include="mobject-graph-plc-pack">
+      <DefaultResolution>mobject-graph-plc-pack, * (mobject)</DefaultResolution>
       <Namespace>mobject_graph_plc_pack</Namespace>
-    </LibraryReference>
+    </PlaceholderReference>
   </ItemGroup>
   <ItemGroup>
     <None Include="Main.tmc">
